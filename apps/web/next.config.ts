@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
+const apiServerUrl = (
+  process.env.API_SERVER_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  "http://localhost:4000"
+).replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
@@ -14,6 +19,14 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${apiServerUrl}/api/:path*`,
+      },
+    ];
   },
 };
 
