@@ -54,16 +54,18 @@ export function scheduleBookingExpiry(bookingId: string, expiresAt: Date) {
 
 export async function expireStaleBookings() {
   try {
-    const staleBookings = await prisma.booking.findMany({
-      where: {
-        status: "PENDING",
-        expiresAt: { lte: new Date() },
-      },
-      select: { id: true },
+    const now = new Date();
+    const pendingBookings = await prisma.booking.findMany({
+      where: { status: "PENDING" },
+      select: { id: true, expiresAt: true },
     });
 
-    for (const booking of staleBookings) {
-      await expireBookingIfPending(booking.id);
+    for (const booking of pendingBookings) {
+      if (booking.expiresAt <= now) {
+        await expireBookingIfPending(booking.id);
+      } else {
+        scheduleBookingExpiry(booking.id, booking.expiresAt);
+      }
     }
   } catch (error) {
     console.error("Failed to clean up stale bookings:", error);

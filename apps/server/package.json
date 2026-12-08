@@ -21,6 +21,7 @@
     "express": "5.2.1",
     "ioredis": "5.11.1",
     "pg": "8.23.1",
+    "razorpay": "^2.9.8",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {

@@ -7,7 +7,8 @@ import {
   releaseSeatLocks,
 } from "../lib/seatLocks.js";
 import { emitSeatLocked, emitSeatReleased } from "../lib/socket.js";
-import { scheduleBookingExpiry } from "../lib/expiry.js";
+import { expireBookingIfPending, scheduleBookingExpiry } from "../lib/expiry.js";
+import { getRazorpayClient, razorpayKeyId } from "../lib/razorpay.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 
 export const bookingsRouter = Router();
@@ -79,7 +80,7 @@ bookingsRouter.post("/", async (req, res) => {
   });
 
   if (existingBooking) {
-    res.json({ booking: existingBooking });
+    res.json({ booking: existingBooking, razorpayKeyId });
     return;
   }
 
@@ -162,6 +163,8 @@ bookingsRouter.post("/", async (req, res) => {
     return;
   }
 
+  let createdBookingId: string | null = null;
+
   try {
     const booking = await prisma.booking.create({
       data: {
@@ -179,6 +182,23 @@ bookingsRouter.post("/", async (req, res) => {
           })),
         },
       },
+      select: {
+        id: true,
+        totalAmount: true,
+      },
+    });
+    createdBookingId = booking.id;
+
+    const razorpay = getRazorpayClient();
+    const order = await razorpay.orders.create({
+      amount: booking.totalAmount,
+      currency: "INR",
+      receipt: booking.id,
+    });
+
+    const updatedBooking = await prisma.booking.update({
+      where: { id: booking.id },
+      data: { razorpayOrderId: order.id },
       include: {
         event: true,
         bookingSeats: { include: { seat: true } },
@@ -186,21 +206,39 @@ bookingsRouter.post("/", async (req, res) => {
       },
     });
 
-    scheduleBookingExpiry(booking.id, expiresAt);
+    scheduleBookingExpiry(updatedBooking.id, expiresAt);
     emitSeatLocked(eventId, uniqueSeatIds, expiresAt.toISOString());
 
-    res.status(201).json({ booking });
+    res.status(201).json({ booking: updatedBooking, razorpayKeyId });
   } catch (error) {
-    // Release only the Redis locks created by this attempt if the DB write failed.
+    if (createdBookingId) {
+      await prisma.booking
+        .update({
+          where: { id: createdBookingId },
+          data: { status: "CANCELLED" },
+        })
+        .catch((err) => {
+          console.error(
+            "Failed to cancel booking after Razorpay order error:",
+            err,
+          );
+        });
+    }
+
+    // Release only the Redis locks created by this attempt if DB write or order creation failed.
     await releaseSeatLocks(eventId, uniqueSeatIds, bookingId).catch((err) => {
-      console.error("Failed to clean up Redis locks after DB error:", err);
+      console.error("Failed to clean up Redis locks after booking error:", err);
     });
 
     console.error("Failed to create pending booking:", error);
-    res.status(500).json({
+    res.status(createdBookingId ? 502 : 500).json({
       error: {
-        code: "BOOKING_CREATE_FAILED",
-        message: "Could not create booking. Please try again.",
+        code: createdBookingId
+          ? "PAYMENT_ORDER_FAILED"
+          : "BOOKING_CREATE_FAILED",
+        message: createdBookingId
+          ? "Could not initialize payment order. Please try again."
+          : "Could not create booking. Please try again.",
       },
     });
   }
@@ -255,7 +293,21 @@ bookingsRouter.get("/:bookingId", async (req, res) => {
     return;
   }
 
-  res.json({ booking });
+  if (booking.status === "PENDING" && booking.expiresAt <= new Date()) {
+    await expireBookingIfPending(booking.id);
+    const expiredBooking = await prisma.booking.findUnique({
+      where: { id: booking.id },
+      include: {
+        event: true,
+        bookingSeats: { include: { seat: true } },
+        payments: true,
+      },
+    });
+    res.json({ booking: expiredBooking ?? booking, razorpayKeyId });
+    return;
+  }
+
+  res.json({ booking, razorpayKeyId });
 });
 
 bookingsRouter.post("/:bookingId/release", async (req, res) => {

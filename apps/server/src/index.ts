@@ -10,6 +10,8 @@ import { initSocket } from "./lib/socket.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 import { eventsRouter } from "./routes/events.js";
 import { bookingsRouter } from "./routes/bookings.js";
+import { paymentsRouter } from "./routes/payments.js";
+import { razorpayWebhookHandler } from "./routes/webhooks.js";
 
 const port = Number(process.env.PORT ?? 4000);
 const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
@@ -29,6 +31,13 @@ app.use(
 // Mount Better Auth before express.json() so it can read the raw auth request body.
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
+// Razorpay webhooks verify the exact raw request body before JSON parsing.
+app.post(
+  "/api/webhooks/razorpay",
+  express.raw({ type: "application/json" }),
+  razorpayWebhookHandler
+);
+
 app.use(express.json());
 
 app.get("/health", (_req, res) => {
@@ -37,6 +46,7 @@ app.get("/health", (_req, res) => {
 
 app.use("/api/events", eventsRouter);
 app.use("/api/bookings", bookingsRouter);
+app.use("/api/payments", paymentsRouter);
 
 app.get("/api/me", requireAuth, async (_req, res) => {
   const user = res.locals.user as {
