@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
+import { Check, Clock3, Ticket } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -372,11 +373,19 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
         }
       />
 
-      <Card className="max-w-xl bg-secondary-background">
-        <CardHeader>
+      <Card className="max-w-xl overflow-hidden bg-secondary-background [--card-spacing:0px]">
+        <CardHeader className="border-b-2 border-border bg-[#dbe4ff] px-6 py-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-2xl">{booking.event.title}</CardTitle>
-            <Badge variant={booking.status === "CONFIRMED" ? "default" : "neutral"}>
+            <CardTitle className="text-2xl tracking-tight">{booking.event.title}</CardTitle>
+            <Badge
+              className={
+                booking.status === "CONFIRMED"
+                  ? "bg-highlight text-foreground"
+                  : booking.status === "PENDING"
+                    ? "bg-secondary-background text-foreground"
+                    : "bg-[#e8e4dc] text-foreground"
+              }
+            >
               {booking.status}
             </Badge>
           </div>
@@ -389,7 +398,7 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-5">
+        <CardContent className="flex flex-col gap-5 px-6 py-6">
           {error ? (
             <div className="rounded-base border-2 border-border bg-background p-3 text-sm">
               {error}
@@ -397,8 +406,10 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
           ) : null}
 
           {booking.status === "PENDING" ? (
-            <div className="flex items-center justify-between rounded-base border-2 border-border bg-background px-4 py-3 text-sm">
-              <span>Hold expires in</span>
+            <div className="flex items-center justify-between rounded-base border-2 border-border bg-highlight px-4 py-3 text-sm">
+              <span className="flex items-center gap-2 font-medium">
+                <Clock3 className="size-4" /> Hold expires in
+              </span>
               <span className="font-mono text-base font-heading">
                 {minutes}:{seconds}
               </span>
@@ -406,8 +417,8 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
           ) : null}
 
           {booking.status === "CONFIRMED" ? (
-            <div className="rounded-base border-2 border-border bg-main px-4 py-3 text-sm font-heading text-main-foreground">
-              Booking confirmed. Your seats are reserved for this event.
+            <div className="flex items-center gap-2 rounded-base border-2 border-border bg-main px-4 py-3 text-sm font-heading text-main-foreground">
+              <Check className="size-4" /> Booking confirmed. Your seats are reserved.
             </div>
           ) : null}
 
@@ -418,7 +429,10 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 rounded-base border-2 border-dashed border-border bg-background p-4">
+            <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-foreground/60">
+              <Ticket className="size-3.5 text-coral" /> Your seats
+            </div>
             {booking.bookingSeats.map((item) => (
               <div key={item.id} className="flex items-center justify-between text-sm">
                 <span className="font-mono font-heading">
@@ -428,9 +442,9 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
                 <span>₹{(item.price / 100).toLocaleString("en-IN")}</span>
               </div>
             ))}
-            <div className="mt-1 flex items-center justify-between border-t-2 border-border pt-3 font-heading">
+            <div className="mt-2 flex items-center justify-between border-t-2 border-border pt-3 font-heading">
               <span>Total</span>
-              <span>₹{(booking.totalAmount / 100).toLocaleString("en-IN")}</span>
+              <span className="text-xl">₹{(booking.totalAmount / 100).toLocaleString("en-IN")}</span>
             </div>
           </div>
 
@@ -459,7 +473,7 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
           ) : null}
         </CardContent>
 
-        <CardFooter className="flex flex-wrap justify-between gap-3">
+        <CardFooter className="flex flex-wrap justify-between gap-3 px-6 pb-6">
           <Link
             href={`/events/${booking.event.id}`}
             className={buttonVariants({ variant: "neutral" })}

@@ -104,7 +104,7 @@ export function BookingsList() {
 
   if (error) {
     return (
-      <div className="rounded-base border-2 border-border bg-background p-4 text-sm">
+      <div className="rounded-base border-2 border-border bg-secondary-background p-4 text-sm shadow-shadow">
         {error}
       </div>
     );
@@ -131,15 +131,33 @@ export function BookingsList() {
   return (
     <div className="flex flex-col gap-4">
       {bookings.map((booking) => (
-        <Card key={booking.id} className="bg-secondary-background">
+        <Card key={booking.id} className="bg-secondary-background transition-transform duration-200 hover:-translate-x-1 hover:-translate-y-1">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-xl">{booking.event.title}</CardTitle>
-              <Badge variant={booking.status === "CONFIRMED" ? "default" : "neutral"}>
+              <Badge
+                className={
+                  booking.status === "CONFIRMED"
+                    ? "bg-highlight text-foreground"
+                    : booking.status === "PENDING"
+                      ? "bg-[#dbe4ff] text-foreground"
+                      : "bg-[#e8e4dc] text-foreground"
+                }
+              >
                 {booking.status}
               </Badge>
             </div>
-            <CardDescription>{booking.event.venue}</CardDescription>
+            <CardDescription className="flex flex-wrap gap-x-2 gap-y-1">
+              <span>{booking.event.venue}</span>
+              <span>·</span>
+              <span>
+                {new Date(booking.event.date).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+            </CardDescription>
           </CardHeader>
 
           <CardContent className="flex flex-wrap items-center justify-between gap-4 text-sm">

@@ -8,6 +8,7 @@ import {
 } from "../lib/seatLocks.js";
 import { emitSeatLocked, emitSeatReleased } from "../lib/socket.js";
 import { expireBookingIfPending, scheduleBookingExpiry } from "../lib/expiry.js";
+import { checkBookingRateLimit } from "../lib/rateLimit.js";
 import { getRazorpayClient, razorpayKeyId } from "../lib/razorpay.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 
@@ -17,6 +18,30 @@ bookingsRouter.use(requireAuth);
 
 bookingsRouter.post("/", async (req, res) => {
   const user = res.locals.user as { id: string };
+
+  try {
+    const rateLimit = await checkBookingRateLimit(user.id);
+    if (!rateLimit.allowed) {
+      res.setHeader("Retry-After", String(rateLimit.retryAfterSeconds));
+      res.status(429).json({
+        error: {
+          code: "RATE_LIMITED",
+          message: `Too many booking attempts. Try again in ${rateLimit.retryAfterSeconds} seconds.`,
+        },
+      });
+      return;
+    }
+  } catch (error) {
+    console.error("Failed to check booking rate limit in Redis:", error);
+    res.status(503).json({
+      error: {
+        code: "REDIS_UNAVAILABLE",
+        message: "Booking service is temporarily unavailable. Please try again.",
+      },
+    });
+    return;
+  }
+
   const { eventId, seatIds, idempotencyKey } = req.body ?? {};
 
   if (typeof eventId !== "string" || !eventId.trim()) {

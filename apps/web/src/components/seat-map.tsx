@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
+import { Radio, Zap } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -295,11 +296,14 @@ export function SeatMap({ eventId }: { eventId: string }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <Link href="/events" className="text-sm font-heading underline">
+      <div className="flex flex-col gap-3">
+        <Link href="/events" className="w-fit text-sm font-heading underline underline-offset-4">
           ← Back to Events
         </Link>
-        <h1 className="text-3xl font-heading tracking-tight">{event.title}</h1>
+        <Badge className="gap-2 bg-highlight text-foreground">
+          <Radio className="size-3.5 fill-current" /> Live seat map
+        </Badge>
+        <h1 className="text-3xl font-heading tracking-[-0.04em] sm:text-4xl">{event.title}</h1>
         <p className="text-sm text-foreground/75">
           {event.venue} ·{" "}
           {new Date(event.date).toLocaleString("en-IN", {
@@ -310,30 +314,35 @@ export function SeatMap({ eventId }: { eventId: string }) {
         <p className="max-w-2xl text-sm text-foreground/80">{event.description}</p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-        <Card className="bg-secondary-background">
-          <CardHeader>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Card className="overflow-hidden bg-secondary-background">
+          <CardHeader className="border-b-2 border-border pb-2">
             <div className="flex items-center justify-between gap-3">
               <CardTitle className="text-lg">Select Seats</CardTitle>
-              <Badge variant={liveConnected ? "default" : "neutral"}>
-                {liveConnected ? "Live" : "Connecting..."}
+              <Badge className={liveConnected ? "bg-highlight text-foreground" : "bg-[#e8e4dc] text-foreground"}>
+                <Radio className={liveConnected ? "mr-1 size-3 fill-current" : "mr-1 size-3"} />
+                {liveConnected ? "Live" : "Connecting"}
               </Badge>
             </div>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <Badge variant="neutral">Available</Badge>
-              <Badge>Selected</Badge>
-              <Badge variant="neutral" className="bg-[#FACC00]">
-                Held
+            <div className="flex flex-wrap gap-2">
+              <Badge className="bg-secondary-background text-foreground">
+                <span className="size-2 rounded-full border border-border bg-secondary-background" /> Available
               </Badge>
-              <Badge variant="neutral" className="bg-foreground/15 text-foreground/60">
-                Booked
+              <Badge className="bg-main text-main-foreground">
+                <span className="size-2 rounded-full border border-current bg-main-foreground" /> Selected
+              </Badge>
+              <Badge className="bg-[#f7c948] text-foreground">
+                <span className="size-2 rounded-full border border-border bg-[#f7c948]" /> Held
+              </Badge>
+              <Badge className="bg-[#e8e4dc] text-foreground/65">
+                <span className="size-2 rounded-full border border-border bg-[#e8e4dc]" /> Booked
               </Badge>
             </div>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-6">
-            <div className="rounded-base border-2 border-border bg-background py-2 text-center font-mono text-xs uppercase tracking-widest">
-              Stage / Screen
+          <CardContent className="flex flex-col gap-6 pt-1">
+            <div className="flex items-center justify-center gap-2 rounded-base border-2 border-border bg-foreground py-3 text-center font-mono text-xs font-semibold uppercase tracking-[0.2em] text-secondary-background shadow-[3px_3px_0px_0px_var(--border)]">
+              <Zap className="size-3.5 fill-current" /> Stage / Screen
             </div>
 
             <div className="flex flex-col gap-3">
@@ -341,8 +350,8 @@ export function SeatMap({ eventId }: { eventId: string }) {
                 const rowSeats = seats.filter((seat) => seat.rowLabel === rowLabel);
 
                 return (
-                  <div key={rowLabel} className="flex items-center gap-3">
-                    <span className="w-6 font-mono text-sm font-heading">
+                  <div key={rowLabel} className="flex items-center gap-3 rounded-base border-2 border-transparent p-2 transition-colors hover:border-border/20">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-base border-2 border-border bg-highlight font-mono text-sm font-heading">
                       {rowLabel}
                     </span>
                     <div className="grid flex-1 grid-cols-4 gap-2 sm:grid-cols-8">
@@ -351,13 +360,13 @@ export function SeatMap({ eventId }: { eventId: string }) {
                         const isAvailable = seat.status === "AVAILABLE";
 
                         let seatClasses =
-                          "bg-secondary-background text-foreground hover:bg-background";
+                          "bg-secondary-background text-foreground hover:-translate-y-0.5 hover:bg-highlight";
                         if (seat.status === "BOOKED") {
                           seatClasses =
-                            "bg-foreground/15 text-foreground/40 line-through cursor-not-allowed";
+                            "bg-[#e8e4dc] text-foreground/35 line-through cursor-not-allowed";
                         } else if (seat.status === "HELD") {
                           seatClasses =
-                            "bg-[#FACC00] text-foreground cursor-not-allowed";
+                            "bg-[#f7c948] text-foreground cursor-not-allowed";
                         } else if (isSelected) {
                           seatClasses =
                             "bg-main text-main-foreground shadow-[2px_2px_0px_0px_var(--border)]";
@@ -385,15 +394,20 @@ export function SeatMap({ eventId }: { eventId: string }) {
           </CardContent>
         </Card>
 
-        <Card className="h-fit bg-secondary-background">
-          <CardHeader>
-            <CardTitle className="text-lg">Booking Summary</CardTitle>
+        <Card className="h-fit overflow-hidden bg-secondary-background [--card-spacing:0px] lg:sticky lg:top-24">
+          <CardHeader className="border-b-2 border-border bg-highlight px-6 py-6">
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="text-lg">Booking Summary</CardTitle>
+              <Badge className="bg-secondary-background text-foreground">
+                {selectedSeats.length} selected
+              </Badge>
+            </div>
             <CardDescription>
               Seats are held for 10 minutes once you reserve.
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-4">
+          <CardContent className="flex flex-col gap-4 px-6 py-6">
             {error ? (
               <div className="rounded-base border-2 border-border bg-background p-3 text-sm">
                 {error}
@@ -419,15 +433,15 @@ export function SeatMap({ eventId }: { eventId: string }) {
                   </div>
                 ))}
 
-                <div className="mt-2 flex items-center justify-between border-t-2 border-border pt-3 font-heading">
+                <div className="mt-3 flex items-center justify-between border-t-2 border-border pt-3 font-heading">
                   <span>Total</span>
-                  <span>₹{(totalAmount / 100).toLocaleString("en-IN")}</span>
+                  <span className="text-xl">₹{(totalAmount / 100).toLocaleString("en-IN")}</span>
                 </div>
               </div>
             )}
           </CardContent>
 
-          <CardFooter>
+          <CardFooter className="px-6 pb-6">
             <Button
               type="button"
               className="w-full"
@@ -437,7 +451,7 @@ export function SeatMap({ eventId }: { eventId: string }) {
               {submitting
                 ? "Holding seats..."
                 : session
-                  ? "Hold Selected Seats"
+                  ? "Hold These Seats"
                   : "Sign in to Reserve"}
             </Button>
           </CardFooter>

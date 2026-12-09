@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       {/* relative isolate keeps Base UI dialogs and portals layered cleanly */}
-      <body className="relative isolate flex min-h-full flex-col bg-secondary-background font-sans text-foreground">
+      <body className="relative isolate flex min-h-full flex-col bg-background font-sans text-foreground">
         <Navbar />
         <main className="flex-1">{children}</main>
       </body>
